@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studio Piloni Gwski — Arquitetura de alto padrão | Campinas/SP</title>
+<meta name="description" content="Camila Piloni e Pamela Gwski assinam projetos residenciais, comerciais e de interiores que unem estética, funcionalidade e valorização patrimonial. Estúdio de arquitetura em Campinas/SP." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..700,0,0&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --ink:#0B0B0B;
+  --ink-2:#141414;
+  --paper:#FFFFFF;
+  --bone:#F5F3EF;
+  --muted:#6C6A66;
+  --muted-2:#9A9894;
+  --line:rgba(11,11,11,.14);
+  --line-2:rgba(11,11,11,.08);
+  --line-inv:rgba(255,255,255,.16);
+  --muted-inv:rgba(255,255,255,.62);
+  --wa:#0B0B0B;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --pad:clamp(1.25rem,5vw,7rem);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Jost",system-ui,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  font-weight:400;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--ink);color:var(--paper)}
+
+.serif{font-family:"Fraunces",Georgia,serif;font-weight:380;font-optical-sizing:auto}
+.serif em{font-style:italic;font-weight:380}
+
+/* ============ TYPE HELPERS ============ */
+.eyebrow{
+  font-size:.72rem;font-weight:500;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--muted);display:flex;align-items:center;gap:.85rem;
+}
+.eyebrow::before{content:"";width:34px;height:1px;background:currentColor;opacity:.5}
+.inv .eyebrow{color:var(--muted-inv)}
+
+h2.title{
+  font-family:"Fraunces",serif;font-weight:360;
+  font-size:clamp(2.1rem,4.6vw,3.7rem);line-height:1.04;letter-spacing:-.02em;
+}
+.lead{font-size:clamp(1rem,1.4vw,1.15rem);color:var(--muted);max-width:46ch}
+.inv .lead{color:var(--muted-inv)}
+
+/* ============ LAYOUT ============ */
+.wrap{max-width:1320px;margin:0 auto;padding-inline:var(--pad)}
+section{position:relative}
+.sec-pad{padding-block:clamp(4.5rem,9vw,9rem)}
+
+.inv{background:var(--ink);color:var(--paper)}
+.inv h2.title,.inv .serif{color:var(--paper)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}.rv.d4{transition-delay:.32s}
+
+/* ============ BUTTONS ============ */
+.btn{
+  --bg:var(--ink);--fg:var(--paper);--bd:var(--ink);
+  display:inline-flex;align-items:center;justify-content:center;gap:.65rem;
+  font-family:"Jost",sans-serif;font-size:.82rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+  padding:1.05rem 1.9rem;border-radius:999px;border:1px solid var(--bd);
+  background:var(--bg);color:var(--fg);cursor:pointer;
+  position:relative;overflow:hidden;transition:color .5s var(--ease),background .5s var(--ease),border-color .5s var(--ease),transform .4s var(--ease);
+  white-space:nowrap;
+}
+.btn svg{width:16px;height:16px;transition:transform .5s var(--ease)}
+.btn::after{content:"";position:absolute;inset:0;background:var(--paper);transform:translateY(101%);transition:transform .55s var(--ease);z-index:0}
+.btn>*{position:relative;z-index:1}
+.btn:hover{color:var(--ink)}
+.btn:hover::after{transform:translateY(0)}
+.btn:hover svg{transform:translateX(4px)}
+
+.btn.ghost{--bg:transparent;--fg:var(--ink);--bd:var(--line)}
+.btn.ghost::after{background:var(--ink)}
+.btn.ghost:hover{color:var(--paper);border-color:var(--ink)}
+
+.inv .btn{--bg:var(--paper);--fg:var(--ink);--bd:var(--paper)}
+.inv .btn::after{background:transparent;border:0}
+.inv .btn:hover{color:var(--paper);background:transparent}
+.inv .btn:hover::after{transform:translateY(101%)}
+.inv .btn.ghost{--bg:transparent;--fg:var(--paper);--bd:var(--line-inv)}
+.inv .btn.ghost::after{background:var(--paper)}
+.inv .btn.ghost:hover{color:var(--ink);border-color:var(--paper)}
+
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
+
+/* ============ HEADER ============ */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  transition:background .5s var(--ease),border-color .5s var(--ease),backdrop-filter .5s;
+  border-bottom:1px solid transparent;
+}
+header.solid{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-color:var(--line-2)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:74px}
+.brand{font-family:"Fraunces",serif;font-weight:420;font-size:1.08rem;letter-spacing:.02em;line-height:1;display:flex;flex-direction:column}
+.brand small{font-family:"Jost",sans-serif;font-size:.56rem;letter-spacing:.42em;font-weight:500;color:var(--muted);margin-top:4px;text-transform:uppercase}
+.nav-links{display:flex;gap:2.2rem;align-items:center}
+.nav-links a{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);position:relative;padding:4px 0}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:0;width:0;height:1px;background:currentColor;transition:width .4s var(--ease)}
+.nav-links a:hover::after{width:100%}
+.nav-cta{display:none}
+.burger{display:none;flex-direction:column;gap:5px;background:none;border:0;cursor:pointer;padding:8px;z-index:70}
+.burger span{width:26px;height:1.5px;background:var(--ink);transition:.4s var(--ease)}
+.burger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.burger.open span:nth-child(2){opacity:0}
+.burger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+
+/* mobile menu */
+.m-menu{position:fixed;inset:0;background:var(--ink);z-index:65;display:flex;flex-direction:column;justify-content:center;padding:var(--pad);
+  transform:translateY(-100%);transition:transform .7s var(--ease);visibility:hidden}
+.m-menu.open{transform:none;visibility:visible}
+.m-menu a{font-family:"Fraunces",serif;color:var(--paper);font-size:clamp(2rem,9vw,3rem);font-weight:340;padding:.35rem 0;letter-spacing:-.01em;
+  opacity:0;transform:translateY(18px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.m-menu.open a{opacity:1;transform:none}
+.m-menu.open a:nth-child(1){transition-delay:.15s}.m-menu.open a:nth-child(2){transition-delay:.21s}
+.m-menu.open a:nth-child(3){transition-delay:.27s}.m-menu.open a:nth-child(4){transition-delay:.33s}
+.m-menu.open a:nth-child(5){transition-delay:.39s}.m-menu.open a:nth-child(6){transition-delay:.45s}
+.m-menu .m-foot{margin-top:2.5rem;color:var(--muted-inv);font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .6s .5s}
+.m-menu.open .m-foot{opacity:1}
+
+/* ============ HERO ============ */
+.hero{position:relative;padding-top:clamp(6.5rem,12vw,8.5rem);padding-bottom:clamp(2rem,4vw,3rem);overflow:hidden}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;column-gap:clamp(1.5rem,4vw,4rem);align-items:start}
+.hero-copy{display:contents}
+.hero .eyebrow,.hero h1,.hero .sub,.hero-actions,.hero-meta{grid-column:1}
+.hero .eyebrow{margin-bottom:1.8rem}
+.hero-photo{grid-column:2;grid-row:1 / span 5;align-self:center;display:flex;align-items:center;justify-content:center}
+.hero h1{
+  font-family:"Fraunces",serif;font-weight:340;
+  font-size:clamp(2.6rem,6vw,5.3rem);line-height:1.02;letter-spacing:-.028em;
+}
+.hero h1 em{font-style:italic}
+.hero .sub{margin-top:1.9rem;font-size:clamp(1rem,1.35vw,1.15rem);color:var(--muted);max-width:44ch}
+.hero-actions{margin-top:2.6rem;display:flex;gap:.9rem;flex-wrap:wrap}
+.hero-meta{margin-top:2.8rem;display:flex;gap:2.4rem;flex-wrap:wrap;border-top:1px solid var(--line-2);padding-top:1.6rem}
+.hero-meta div{max-width:22ch}
+.hero-meta b{font-family:"Fraunces",serif;font-weight:420;font-size:1.05rem;display:block}
+.hero-meta span{font-size:.82rem;color:var(--muted);letter-spacing:.01em}
+
+.hero-photo{position:relative}
+.hero-photo .panel{
+  position:absolute;inset:6% -4% -2% 8%;background:var(--bone);border-radius:200px 200px 26px 26px;z-index:0;
+}
+.hero-photo .idx{position:absolute;top:2%;right:2%;writing-mode:vertical-rl;font-size:.7rem;letter-spacing:.34em;text-transform:uppercase;color:var(--muted-2);z-index:2}
+.hero-photo img{position:relative;z-index:1;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 40px 60px rgba(0,0,0,.12))}
+.hero-photo figcaption{position:absolute;left:4%;bottom:5%;z-index:2;background:var(--ink);color:var(--paper);
+  font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;padding:.7rem 1.1rem;border-radius:999px}
+
+/* ============ SOBRE ============ */
+.sobre-grid{display:grid;grid-template-columns:.82fr 1.18fr;gap:clamp(2rem,5vw,5rem);align-items:center}
+.sobre-photo{position:relative;border-radius:20px;overflow:hidden;background:var(--ink-2)}
+.sobre-photo img{width:100%;aspect-ratio:1/1;object-fit:cover;filter:grayscale(1) contrast(1.03)}
+.sobre-photo .tag{position:absolute;left:16px;bottom:16px;font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;
+  background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:1px solid var(--line-inv);color:#fff;padding:.55rem .95rem;border-radius:999px}
+.sobre-copy h2{margin:1.4rem 0 1.6rem}
+.sobre-copy p{color:var(--muted-inv);max-width:56ch;font-size:1.05rem}
+.sobre-copy p+p{margin-top:1.1rem}
+.sig{margin-top:2.4rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;border-top:1px solid var(--line-inv);padding-top:2rem}
+.sig h4{font-family:"Fraunces",serif;font-weight:400;font-size:1.15rem;margin-bottom:.4rem}
+.sig p{font-size:.9rem;color:var(--muted-inv)}
+.names{margin-top:2rem;font-family:"Fraunces",serif;font-style:italic;font-size:1.35rem;color:#fff}
+.names span{color:var(--muted-inv);font-style:normal;font-family:"Jost";font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;display:block;margin-top:.3rem}
+
+/* ============ PORTFÓLIO ============ */
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:2rem;flex-wrap:wrap;margin-bottom:clamp(2.2rem,4vw,3.5rem)}
+.sec-head .lead{margin-top:1.1rem}
+.port-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2vw,1.6rem);align-items:start}
+.pcard{position:relative;overflow:hidden;border-radius:16px;background:var(--bone);cursor:pointer}
+.pcard:nth-child(3n-1){margin-top:34px}
+.pcard img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/5;transition:transform 1.1s var(--ease),filter .9s var(--ease);filter:grayscale(.15)}
+/* projetos extras — revelados por "Ver todos os projetos" */
+.pcard--more{display:none}
+.port-grid.show-all .pcard--more{display:block;animation:pcardIn .7s var(--ease) both}
+@keyframes pcardIn{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.pcard:hover img{transform:scale(1.05)}
+.pcard .ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(11,11,11,.72) 0%,rgba(11,11,11,.05) 55%,transparent 100%);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(1.3rem,2.4vw,2.1rem);color:#fff}
+.pcard .num{position:absolute;top:1.3rem;left:1.5rem;font-size:.7rem;letter-spacing:.24em;color:rgba(255,255,255,.8)}
+.pcard h3{font-family:"Fraunces",serif;font-weight:400;font-size:clamp(1.3rem,2vw,1.7rem);letter-spacing:-.01em}
+.pcard p{font-size:.88rem;color:rgba(255,255,255,.8);max-width:40ch;margin-top:.35rem;
+  opacity:0;max-height:0;transform:translateY(8px);transition:.6s var(--ease);overflow:hidden}
+.pcard:hover p{opacity:1;max-height:80px;transform:none}
+.pcard .cat{display:inline-block;font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:.6rem}
+.port-more{display:flex;justify-content:center;margin-top:clamp(2.4rem,4.5vw,3.6rem)}
+.port-toggle{display:inline-flex;align-items:center;gap:1rem;background:none;border:0;cursor:pointer;padding:.4rem 0;
+  font-family:"Jost",sans-serif;font-size:.8rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.port-toggle .pt-label{position:relative;padding-bottom:4px}
+.port-toggle .pt-label::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.port-toggle:hover .pt-label::after{transform:scaleX(1)}
+.port-toggle .pt-arrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);transition:background .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease)}
+.port-toggle .pt-arrow svg{width:16px;height:16px;transition:transform .6s var(--ease)}
+.port-toggle:hover .pt-arrow{background:var(--ink);border-color:var(--ink);color:#fff}
+.port-toggle.is-open .pt-arrow svg{transform:rotate(180deg)}
+
+/* ============ ANTES & DEPOIS ============ */
+.ba-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2vw,1.6rem);margin-top:.5rem}
+.ba-item h4{font-family:"Fraunces",serif;font-weight:400;font-size:1.1rem;margin-top:1rem}
+.ba-item span.cap{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-inv)}
+.ba{position:relative;width:100%;aspect-ratio:4/5;border-radius:14px;overflow:hidden;user-select:none;touch-action:pan-y;background:#111;cursor:ew-resize}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ba .before{overflow:hidden;position:absolute;inset:0;width:50%;z-index:2}
+.ba .before img{width:100%;height:100%}
+.ba .before-inner{position:absolute;inset:0;height:100%}
+.ba .lbl{position:absolute;top:14px;z-index:5;font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;
+  background:rgba(11,11,11,.6);color:#fff;padding:.4rem .7rem;border-radius:999px;backdrop-filter:blur(4px)}
+.ba .lbl.a{left:14px}.ba .lbl.d{right:14px}
+.ba .handle{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;z-index:4;transform:translateX(-1px);box-shadow:0 0 20px rgba(0,0,0,.35)}
+.ba .knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;width:46px;height:46px;border-radius:50%;
+  background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(0,0,0,.3)}
+.ba .knob svg{width:20px;height:20px;color:#0B0B0B}
+.ba .range{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:6;margin:0}
+.ba-note{margin-top:2.5rem;font-size:.82rem;letter-spacing:.02em;color:var(--muted-inv);display:flex;align-items:center;gap:.6rem}
+.ba-note svg{width:18px;height:18px}
+
+/* ============ SERVIÇOS ============ */
+.serv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2vw,1.5rem)}
+.scard{border:1px solid var(--line);border-radius:18px;padding:clamp(1.8rem,2.5vw,2.4rem);background:var(--paper);
+  transition:transform .5s var(--ease),background .5s var(--ease),color .5s var(--ease),border-color .5s;position:relative;overflow:hidden}
+.scard .ico{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin-bottom:1.6rem;transition:.5s var(--ease)}
+.scard .ico svg{width:22px;height:22px;stroke-width:1.3}
+.scard h3{font-family:"Fraunces",serif;font-weight:420;font-size:1.4rem;margin-bottom:.7rem}
+.scard p{font-size:.94rem;color:var(--muted)}
+.scard .items{margin-top:1.4rem;display:flex;flex-direction:column;gap:.55rem}
+.scard .items span{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:.55rem}
+.scard .items span::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.scard:hover{transform:translateY(-6px);background:var(--ink);color:#fff;border-color:var(--ink)}
+.scard:hover h3{color:#fff}
+.scard:hover p,.scard:hover .items span{color:var(--muted-inv)}
+.scard:hover .ico{border-color:var(--line-inv);background:rgba(255,255,255,.06)}
+.scard:hover .ico svg{stroke:#fff}
+
+/* ============ DIFERENCIAIS ============ */
+.dif-head{max-width:52ch;margin-bottom:clamp(2.5rem,5vw,4rem)}
+.dif-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line-inv);border-left:1px solid var(--line-inv)}
+.dif{padding:clamp(1.8rem,3vw,2.6rem);border-right:1px solid var(--line-inv);border-bottom:1px solid var(--line-inv);transition:background .5s var(--ease)}
+.dif:hover{background:rgba(255,255,255,.04)}
+.dif .n{font-family:"Fraunces",serif;font-size:.9rem;color:var(--muted-inv);font-style:italic}
+.dif h4{font-family:"Fraunces",serif;font-weight:420;font-size:1.3rem;margin:1.4rem 0 .7rem;color:#fff}
+.dif p{font-size:.9rem;color:var(--muted-inv)}
+
+/* ============ PROCESSO ============ */
+.proc{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:1rem;counter-reset:step}
+.pstep{position:relative;padding-top:2.4rem;padding-right:1.4rem}
+.pstep::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--line)}
+.pstep .dot{position:absolute;top:-4.5px;left:0;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.pstep .st{font-family:"Fraunces",serif;font-size:.82rem;letter-spacing:.02em;color:var(--muted);display:block;margin-bottom:1rem}
+.pstep h4{font-family:"Fraunces",serif;font-weight:420;font-size:1.2rem;margin-bottom:.55rem;line-height:1.15}
+.pstep p{font-size:.86rem;color:var(--muted)}
+
+/* ============ CTA FINAL ============ */
+.cta{text-align:center;position:relative;overflow:hidden}
+.cta .eyebrow{justify-content:center}
+.cta .eyebrow::before{display:none}
+.cta h2{font-family:"Fraunces",serif;font-weight:330;font-size:clamp(2.4rem,6.5vw,5rem);line-height:1.03;letter-spacing:-.025em;
+  margin:1.4rem auto 1.6rem;max-width:16ch}
+.cta h2 em{font-style:italic}
+.cta p{color:var(--muted-inv);max-width:48ch;margin:0 auto 2.6rem;font-size:1.08rem}
+.cta-actions{display:flex;gap:1rem;justify-content:center;align-items:center;flex-wrap:wrap}
+.wa-btn{
+  display:inline-flex;align-items:center;gap:.8rem;background:#fff;color:#0B0B0B;
+  font-weight:600;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;
+  padding:1.15rem 2.2rem;border-radius:999px;position:relative;transition:transform .4s var(--ease);
+  animation:wa-pulse 2.6s var(--ease) infinite;
+}
+.wa-btn svg{width:20px;height:20px}
+.wa-btn::before{content:"";position:absolute;inset:0;border-radius:999px;border:1px solid #fff;opacity:0;animation:wa-ring 2.6s var(--ease) infinite}
+.wa-btn:hover{transform:translateY(-3px) scale(1.02)}
+@keyframes wa-pulse{
+  0%{box-shadow:0 0 0 0 rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.3)}
+  60%{box-shadow:0 0 0 22px rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.3)}
+  100%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.3)}
+}
+@keyframes wa-ring{0%{opacity:.6;transform:scale(1)}70%{opacity:0;transform:scale(1.18)}100%{opacity:0}}
+.cta .link{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-inv);border-bottom:1px solid var(--line-inv);padding-bottom:3px;transition:color .4s,border-color .4s}
+.cta .link:hover{color:#fff;border-color:#fff}
+
+/* ============ CONTATO ============ */
+.contato{position:relative;overflow:hidden;background:var(--ink)}
+.marquee{position:absolute;inset:0;z-index:0;display:flex;align-items:center;opacity:.16}
+.marquee .track{display:flex;gap:1.2rem;animation:marq 55s linear infinite;flex:none;padding-right:1.2rem}
+.marquee img{width:min(34vw,340px);aspect-ratio:4/5;object-fit:cover;filter:grayscale(1);border-radius:10px;flex:none}
+@keyframes marq{to{transform:translateX(-50%)}}
+.contato .wrap{position:relative;z-index:2}
+.contato-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4rem);align-items:center}
+.contato h2{margin:1.3rem 0 1.4rem;color:#fff}
+.contato .lead{color:var(--muted-inv)}
+.ccards{display:flex;flex-direction:column;gap:1rem}
+.ccard{display:flex;align-items:center;gap:1.2rem;padding:1.4rem 1.6rem;border:1px solid var(--line-inv);border-radius:16px;
+  background:rgba(255,255,255,.03);transition:.5s var(--ease)}
+.ccard:hover{background:rgba(255,255,255,.08);transform:translateX(6px)}
+.ccard .ci{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-inv);display:flex;align-items:center;justify-content:center;flex:none}
+.ccard .ci svg{width:20px;height:20px;color:#fff}
+.ccard .lb{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-inv)}
+.ccard .vl{font-family:"Fraunces",serif;font-size:1.15rem;color:#fff;margin-top:2px}
+
+/* ============ FOOTER ============ */
+footer{background:var(--ink);color:var(--muted-inv);border-top:1px solid var(--line-inv)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:2rem;flex-wrap:wrap;padding-block:2.6rem}
+.foot .brand{color:#fff}
+.foot .fr{display:flex;gap:1.6rem;align-items:center}
+.foot a{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;transition:color .4s}
+.foot a:hover{color:#fff}
+.foot .cr{width:100%;border-top:1px solid var(--line-inv);padding-top:1.4rem;font-size:.72rem;letter-spacing:.08em;
+  display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;color:var(--muted-2)}
+
+/* ============ FLOAT WHATSAPP ============ */
+.wa-float{position:fixed;right:clamp(1rem,3vw,2rem);bottom:clamp(1rem,3vw,2rem);z-index:80;
+  width:60px;height:60px;border-radius:50%;background:#0B0B0B;border:1px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:0 12px 34px rgba(0,0,0,.35);animation:float-pulse 2.4s var(--ease) infinite;transition:transform .4s var(--ease)}
+.wa-float svg{width:28px;height:28px}
+.wa-float::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid #fff;opacity:0;animation:wa-ring 2.4s var(--ease) infinite}
+.wa-float:hover{transform:scale(1.08)}
+@keyframes float-pulse{
+  0%{box-shadow:0 0 0 0 rgba(255,255,255,.35),0 12px 34px rgba(0,0,0,.35)}
+  70%{box-shadow:0 0 0 16px rgba(255,255,255,0),0 12px 34px rgba(0,0,0,.35)}
+  100%{box-shadow:0 0 0 0 rgba(255,255,255,0),0 12px 34px rgba(0,0,0,.35)}
+}
+
+/* ============ ATMOSFERA / TEXTURA ============ */
+/* grão fino sobre todo o site */
+body::before{
+  content:"";position:fixed;inset:0;z-index:120;pointer-events:none;
+  opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* conteúdo acima das camadas de textura */
+.hero-grid,#servicos>.wrap,#processo>.wrap,.inv>.wrap{position:relative;z-index:1}
+
+/* pattern de prancha (grade) nas seções claras */
+.hero::after,#servicos::before,#processo::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(11,11,11,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(11,11,11,.05) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(135% 105% at 50% 0%,#000 30%,transparent 82%);
+  mask-image:radial-gradient(135% 105% at 50% 0%,#000 30%,transparent 82%);
+}
+/* brilhos de luz suaves nas seções escuras */
+.inv::before,.contato::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(58% 55% at 8% -10%, rgba(255,255,255,.10), transparent 68%),
+    radial-gradient(48% 45% at 110% 115%, rgba(255,255,255,.07), transparent 68%);
+}
+/* grade discreta + luz nas seções escuras */
+.inv::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(125% 100% at 100% 0%,#000,transparent 72%);
+  mask-image:radial-gradient(125% 100% at 100% 0%,#000,transparent 72%);
+}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:1040px){
+  .hero-grid{grid-template-columns:1fr 1fr}
+  .proc{grid-template-columns:repeat(2,1fr);gap:1.5rem 0}
+  .pstep{padding-right:0;padding-inline:0 1rem}
+}
+@media(max-width:820px){
+  .nav-links{display:none}
+  .burger{display:flex}
+  .sobre-grid{grid-template-columns:1fr}
+  .sobre-photo{max-width:440px}
+  .serv-grid{grid-template-columns:1fr}
+  .dif-grid{grid-template-columns:1fr}
+  .port-grid{grid-template-columns:repeat(2,1fr)}
+  .pcard:nth-child(3n-1){margin-top:0}
+  .pcard:nth-child(2n){margin-top:34px}
+  .ba-grid{grid-template-columns:1fr;max-width:440px;margin-inline:auto}
+  .contato-grid{grid-template-columns:1fr}
+  .sig{grid-template-columns:1fr;gap:1.2rem}
+}
+@media(max-width:760px){
+  /* HERO mobile order: Headline -> Foto -> Subheadline -> Botões */
+  .hero-grid{grid-template-columns:1fr;row-gap:1.6rem}
+  .hero .eyebrow,.hero h1,.hero .sub,.hero-actions,.hero-meta,.hero-photo{grid-column:1}
+  .hero-photo{grid-row:auto;align-self:auto;display:block;min-height:0}
+  .hero-photo img{height:auto;width:100%;max-height:none}
+  .hero .eyebrow{order:0}
+  .hero h1{order:1}
+  .hero-photo{order:2;margin-top:.5rem}
+  .hero .sub{order:3;max-width:100%}
+  .hero-actions{order:4}
+  .hero-meta{order:5}
+  .hero-photo .panel{inset:4% 0 0 0;border-radius:160px 160px 20px 20px}
+  .hero-actions .btn{flex:1;min-width:160px}
+  .proc{grid-template-columns:1fr;gap:1.4rem 0}
+  .foot{flex-direction:column;align-items:flex-start;gap:1.4rem}
+}
+@media(max-width:520px){
+  .port-grid{grid-template-columns:1fr}
+  .pcard:nth-child(2n){margin-top:0}
+  .hero-meta{gap:1.4rem}
+}
+
+/* reduced motion */
+@media(prefers-reduced-motion:reduce){
+  *{animation:none !important;transition-duration:.001ms !important}
+  .rv{opacity:1;transform:none}
+  .marquee .track{animation:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header id="hdr">
+  <div class="wrap nav">
+    <a href="#top" class="brand" aria-label="Studio Piloni Gwski — início">
+      Piloni Gwski
+      <small>Arquitetura · Campinas</small>
+    </a>
+    <nav class="nav-links" aria-label="Navegação principal">
+      <a href="#sobre">Estúdio</a>
+      <a href="#portfolio">Portfólio</a>
+      <a href="#antesdepois">Antes &amp; Depois</a>
+      <a href="#servicos">Serviços</a>
+      <a href="#processo">Processo</a>
+      <a href="#contato">Contato</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div class="m-menu" id="mmenu">
+  <a href="#sobre">Estúdio</a>
+  <a href="#portfolio">Portfólio</a>
+  <a href="#antesdepois">Antes &amp; Depois</a>
+  <a href="#servicos">Serviços</a>
+  <a href="#processo">Processo</a>
+  <a href="#contato">Contato</a>
+  <div class="m-foot">Camila Piloni &amp; Pamela Gwski</div>
+</div>
+
+<main id="top">
+
+<!-- ============ HERO ============ -->
+<section class="hero wrap" aria-label="Apresentação">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow rv">Estúdio de Arquitetura · Campinas/SP</p>
+      <h1 class="rv d1">Ambientes que <em>valorizam</em> seu patrimônio e cabem no seu jeito de viver.</h1>
+      <figure class="hero-photo rv d2">
+        <div class="panel"></div>
+        <span class="idx">Studio Piloni Gwski</span>
+        <img src="images/hero.png" alt="Camila Piloni e Pamela Gwski, arquitetas do Studio Piloni Gwski" width="700" height="900" fetchpriority="high" />
+        <figcaption>Camila &amp; Pamela</figcaption>
+      </figure>
+      <p class="sub rv d2">Projetos residenciais, comerciais e de interiores desenhados por Camila Piloni e Pamela Gwski para unir estética, funcionalidade e valorização patrimonial — do primeiro croqui ao último acabamento.</p>
+      <div class="hero-actions rv d3">
+        <a class="btn" href="https://wa.me/5519984125161?text=Ol%C3%A1%2C%20gostaria%20de%20solicitar%20um%20projeto%20com%20o%20Studio%20Piloni%20Gwski." target="_blank" rel="noopener">
+          Solicitar Projeto
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M13 6l6 6-6 6" stroke-width="1.6"/></svg>
+        </a>
+        <a class="btn ghost" href="#portfolio">Ver Portfólio</a>
+      </div>
+      <div class="hero-meta rv d4">
+        <div><b>Projeto sob medida</b><span>Nada de solução pronta — cada planta parte da sua rotina.</span></div>
+        <div><b>Técnica compatibilizada</b><span>Estética e engenharia alinhadas antes da obra começar.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOBRE ============ -->
+<section class="inv sec-pad" id="sobre" aria-label="Sobre o estúdio">
+  <div class="wrap sobre-grid">
+    <figure class="sobre-photo rv">
+      <img src="images/SOBRE.png" alt="Retrato de Camila Piloni e Pamela Gwski" width="900" height="900" />
+      <span class="tag">O Estúdio</span>
+    </figure>
+    <div class="sobre-copy">
+      <p class="eyebrow rv">Quem assina</p>
+      <h2 class="title rv d1">Duas arquitetas, um mesmo padrão de exigência.</h2>
+      <p class="rv d2">O Studio Piloni Gwski nasceu do encontro de <strong style="color:#fff;font-weight:500">Camila Piloni</strong> e <strong style="color:#fff;font-weight:500">Pamela Gwski</strong> — duas arquitetas que tratam projeto como decisão, não como enfeite. Cada planta começa por uma conversa longa sobre a sua rotina e termina em um espaço onde nada é aleatório: a luz, o fluxo, a marcenaria e o acabamento respondem a como você realmente vive.</p>
+      <p class="rv d2">Compatibilizamos técnica e estética antes de a obra começar, para que a execução seja tão precisa quanto o desenho — e para que você não pague pelo improviso.</p>
+      <div class="sig rv d3">
+        <div><h4>Visão</h4><p>Espaços atemporais, longe de modismos que envelhecem em dois anos.</p></div>
+        <div><h4>Processo</h4><p>Método claro, prazos definidos e acompanhamento em cada etapa.</p></div>
+        <div><h4>Detalhe</h4><p>O acabamento, a junta e a sombra recebem a mesma atenção do conceito.</p></div>
+      </div>
+      <p class="names rv d3">Camila Piloni &amp; Pamela Gwski<span>Arquitetas &amp; Fundadoras</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PORTFÓLIO ============ -->
+<section class="sec-pad" id="portfolio" aria-label="Portfólio">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow rv">Portfólio selecionado</p>
+        <h2 class="title rv d1" style="margin-top:1rem;max-width:16ch">Projetos que falam antes de qualquer discurso.</h2>
+      </div>
+      <p class="lead rv d2">Uma amostra de ambientes entregues: interiores pensados para render bem na vida real e no valor do imóvel.</p>
+    </div>
+    <div class="port-grid" id="portGrid">
+      <article class="pcard rv">
+        <img src="images/portifolio-1.jpg" alt="Suíte master com teto ripado de madeira, parede de pedra e vidro para o jardim" loading="lazy" />
+        <span class="num">Projeto 01</span>
+        <div class="ov">
+          <span class="cat">Residencial · Suíte</span>
+          <h3>Suíte Master Panorâmica</h3>
+          <p>Teto ripado, pedra natural e uma parede de vidro que traz o jardim para dentro do quarto.</p>
+        </div>
+      </article>
+      <article class="pcard rv d1">
+        <img src="images/portifolio-2.jpg" alt="Sala de estar com pé-direito alto e escada de concreto escultural" loading="lazy" />
+        <span class="num">Projeto 02</span>
+        <div class="ov">
+          <span class="cat">Residencial · Living</span>
+          <h3>Living Vertical</h3>
+          <p>Pé-direito generoso e escada escultural: a sala vira o coração da casa, iluminada de ponta a ponta.</p>
+        </div>
+      </article>
+      <article class="pcard rv d2">
+        <img src="images/portifolio-3.jpg" alt="Cozinha e sala de jantar integradas sob escada de madeira suspensa" loading="lazy" />
+        <span class="num">Projeto 03</span>
+        <div class="ov">
+          <span class="cat">Residencial · Integração</span>
+          <h3>Cozinha &amp; Jantar Integrados</h3>
+          <p>Escada de madeira suspensa sobre a copa: circulação, apoio e estar resolvidos num só gesto.</p>
+        </div>
+      </article>
+      <article class="pcard pcard--more rv">
+        <img src="images/portifolio-4.jpg" alt="Consultório com parede de mármore, marcenaria iluminada e sala de espera" loading="lazy" />
+        <span class="num">Projeto 04</span>
+        <div class="ov">
+          <span class="cat">Comercial · Consultório</span>
+          <h3>Consultório Assinado</h3>
+          <p>Mármore e luz âmbar constroem autoridade antes mesmo da primeira palavra ao cliente.</p>
+        </div>
+      </article>
+      <article class="pcard pcard--more rv d1">
+        <img src="images/portifolio-5.jpg" alt="Living e sala de jantar integrados, paleta clara e iluminação linear" loading="lazy" />
+        <span class="num">Projeto 05</span>
+        <div class="ov">
+          <span class="cat">Residencial · Living</span>
+          <h3>Estar &amp; Jantar sem Fronteiras</h3>
+          <p>Ambientes sem paredes, paleta clara e luz linear no teto — amplitude que valoriza cada metro.</p>
+        </div>
+      </article>
+      <article class="pcard pcard--more rv d2">
+        <img src="images/portifolio-6.jpg" alt="Sala de estar de pé-direito duplo com escada preto e branco e obras de arte" loading="lazy" />
+        <span class="num">Projeto 06</span>
+        <div class="ov">
+          <span class="cat">Residencial · Estar</span>
+          <h3>Estar de Pé-Direito Duplo</h3>
+          <p>Escada em preto e branco, arte e dois pavimentos de convívio conectados pela luz natural.</p>
+        </div>
+      </article>
+    </div>
+    <div class="port-more rv">
+      <button class="port-toggle" id="portToggle" aria-expanded="false" aria-controls="portGrid">
+        <span class="pt-label">Ver todos os projetos</span>
+        <span class="pt-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ANTES & DEPOIS ============ -->
+<section class="inv sec-pad" id="antesdepois" aria-label="Antes e depois">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow rv">Antes &amp; Depois</p>
+        <h2 class="title rv d1" style="margin-top:1rem;max-width:15ch">Arraste e veja o mesmo espaço mudar de patamar.</h2>
+      </div>
+      <p class="lead rv d2">A prova mais honesta do nosso trabalho: os cômodos que você já tem, reprojetados para funcionar melhor e valer mais.</p>
+    </div>
+
+    <div class="ba-grid">
+      <div class="ba-item rv">
+        <div class="ba" data-ba>
+          <img class="after" src="images/DEPOIS 1.jpg" alt="Lavabo depois da reforma" loading="lazy" />
+          <div class="before"><div class="before-inner"><img src="images/ANTES 1.jpg" alt="Lavabo antes da reforma" loading="lazy" /></div></div>
+          <span class="lbl a">Antes</span><span class="lbl d">Depois</span>
+          <div class="handle"><div class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></div></div>
+          <input class="range" type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois — lavabo" />
+        </div>
+        <h4>Lavabo</h4>
+        <span class="cap">Residencial</span>
+      </div>
+
+      <div class="ba-item rv d1">
+        <div class="ba" data-ba>
+          <img class="after" src="images/DEPOIS 2.jpg" alt="Sala de estar depois da reforma" loading="lazy" />
+          <div class="before"><div class="before-inner"><img src="images/ANTES 2.jpg" alt="Sala de estar antes da reforma" loading="lazy" /></div></div>
+          <span class="lbl a">Antes</span><span class="lbl d">Depois</span>
+          <div class="handle"><div class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></div></div>
+          <input class="range" type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois — sala de estar" />
+        </div>
+        <h4>Sala de Estar</h4>
+        <span class="cap">Living Integrado</span>
+      </div>
+
+      <div class="ba-item rv d2">
+        <div class="ba" data-ba>
+          <img class="after" src="images/DEPOIS 3.jpg" alt="Dormitório depois da reforma" loading="lazy" />
+          <div class="before"><div class="before-inner"><img src="images/ANTES 3.jpg" alt="Dormitório antes da reforma" loading="lazy" /></div></div>
+          <span class="lbl a">Antes</span><span class="lbl d">Depois</span>
+          <div class="handle"><div class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></div></div>
+          <input class="range" type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois — dormitório" />
+        </div>
+        <h4>Dormitório</h4>
+        <span class="cap">Suíte em Madeira</span>
+      </div>
+    </div>
+    <p class="ba-note rv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
+      Arraste a barra sobre cada imagem para revelar a transformação.
+    </p>
+  </div>
+</section>
+
+<!-- ============ SERVIÇOS ============ -->
+<section class="sec-pad" id="servicos" aria-label="Serviços" style="background:var(--bone)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow rv">O que desenvolvemos</p>
+        <h2 class="title rv d1" style="margin-top:1rem;max-width:14ch">Três frentes, um só nível de acabamento.</h2>
+      </div>
+      <p class="lead rv d2">Do zero ou reforma, cada projeto entrega decisão pronta para executar — sem retrabalho, sem achismo na obra.</p>
+    </div>
+    <div class="serv-grid">
+      <article class="scard rv">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 11l9-7 9 7M5 10v10h14V10M9 20v-6h6v6"/></svg></div>
+        <h3>Projetos Residenciais</h3>
+        <p>Casas e apartamentos pensados para o seu dia a dia — mais conforto, melhor aproveitamento de cada metro e um imóvel que valoriza com o tempo.</p>
+        <div class="items"><span>Plantas e layout personalizados</span><span>Marcenaria sob medida</span><span>Projeto luminotécnico</span></div>
+      </article>
+      <article class="scard rv d1">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 11h.01M15 11h.01"/></svg></div>
+        <h3>Projetos Comerciais</h3>
+        <p>Lojas, clínicas e escritórios com identidade forte e circulação inteligente — um espaço que trabalha a favor da experiência do seu cliente.</p>
+        <div class="items"><span>Identidade espacial da marca</span><span>Fluxo e ergonomia</span><span>Ponto comercial que converte</span></div>
+      </article>
+      <article class="scard rv d2">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3v18M3 12h18M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg></div>
+        <h3>Arquitetura de Interiores</h3>
+        <p>Ambientes autorais que unem estética e funcionalidade — do conceito ao último objeto sobre a bancada, tudo com propósito.</p>
+        <div class="items"><span>Conceito e paleta de materiais</span><span>Detalhamento executivo</span><span>Curadoria de mobiliário</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DIFERENCIAIS ============ -->
+<section class="inv sec-pad" id="diferenciais" aria-label="Diferenciais">
+  <div class="wrap">
+    <div class="dif-head">
+      <p class="eyebrow rv">Por que o Piloni Gwski</p>
+      <h2 class="title rv d1" style="margin-top:1rem">O que você sente quando o projeto é bem feito.</h2>
+    </div>
+    <div class="dif-grid">
+      <div class="dif rv"><span class="n">i</span><h4>Atendimento próximo</h4><p>Você fala direto com quem assina o projeto — sem intermediários, sem telefone sem fim.</p></div>
+      <div class="dif rv d1"><span class="n">ii</span><h4>Projetos exclusivos</h4><p>Nada de solução copiada. Cada desenho nasce do seu terreno, sua rotina e seu orçamento.</p></div>
+      <div class="dif rv d2"><span class="n">iii</span><h4>Compatibilização técnica</h4><p>Arquitetura, elétrica, hidráulica e marcenaria conversam antes da obra — menos surpresa, menos custo.</p></div>
+      <div class="dif rv"><span class="n">iv</span><h4>Alto padrão de acabamento</h4><p>A diferença entre bonito e impecável mora no detalhe — e é ali que a gente mais insiste.</p></div>
+      <div class="dif rv d1"><span class="n">v</span><h4>Acompanhamento de obra</h4><p>Estamos presentes na execução para garantir que o construído seja fiel ao projetado.</p></div>
+      <div class="dif rv d2"><span class="n">vi</span><h4>Soluções inteligentes</h4><p>Espaço mais bem aproveitado e escolhas que valorizam o imóvel — beleza que também é investimento.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROCESSO ============ -->
+<section class="sec-pad" id="processo" aria-label="Processo">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow rv">Como funciona</p>
+        <h2 class="title rv d1" style="margin-top:1rem;max-width:16ch">Um caminho claro, do primeiro papo à obra pronta.</h2>
+      </div>
+      <p class="lead rv d2">Você sempre sabe em que etapa está e o que vem a seguir. Previsibilidade é parte do luxo.</p>
+    </div>
+    <div class="proc">
+      <div class="pstep rv"><span class="dot"></span><span class="st">Etapa 01</span><h4>Conversa inicial</h4><p>Entendemos seu momento, seu estilo de vida e o resultado que você espera.</p></div>
+      <div class="pstep rv d1"><span class="dot"></span><span class="st">Etapa 02</span><h4>Levantamento</h4><p>Medições, referências e mapeamento de necessidades e do orçamento disponível.</p></div>
+      <div class="pstep rv d2"><span class="dot"></span><span class="st">Etapa 03</span><h4>Conceito</h4><p>Partido do projeto, paleta de materiais e as primeiras imagens do seu espaço.</p></div>
+      <div class="pstep rv d3"><span class="dot"></span><span class="st">Etapa 04</span><h4>Projeto executivo</h4><p>Detalhamento técnico completo, pronto para orçar e executar sem improviso.</p></div>
+      <div class="pstep rv d4"><span class="dot"></span><span class="st">Etapa 05</span><h4>Acompanhamento</h4><p>Presença na obra para que o resultado final seja fiel a cada decisão de projeto.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA FINAL ============ -->
+<section class="inv sec-pad cta" aria-label="Solicitar orçamento">
+  <div class="wrap">
+    <p class="eyebrow rv">Vamos começar</p>
+    <h2 class="rv d1">Seu próximo ambiente <em>começa</em> com uma conversa.</h2>
+    <p class="rv d2">Conte o que você quer transformar. Em poucos minutos você entende como o Studio Piloni Gwski pode elevar seu espaço — e seu patrimônio.</p>
+    <div class="cta-actions rv d3">
+      <a class="wa-btn" href="https://wa.me/5519984125161?text=Ol%C3%A1%2C%20quero%20iniciar%20meu%20projeto%20com%20o%20Studio%20Piloni%20Gwski." target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.32-1.94 1.36-.5.05-.96.24-3.25-.68-2.75-1.09-4.5-3.9-4.64-4.08-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.28.24-.27.53-.34.71-.34.18 0 .35 0 .51.01.16.01.39-.06.6.46.24.58.82 2 .89 2.14.07.14.12.31.02.49-.09.18-.14.29-.27.45-.14.16-.29.36-.41.48-.14.14-.28.29-.12.57.16.27.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.27.14.43.12.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.6-.14.24.09 1.55.73 1.81.86.27.14.45.2.51.32.07.11.07.63-.17 1.31z"/></svg>
+        Conversar no WhatsApp
+      </a>
+      <a class="link" href="https://form.respondi.app/5W15w97f" target="_blank" rel="noopener">Solicitar orçamento pelo formulário</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTATO ============ -->
+<section class="contato sec-pad" id="contato" aria-label="Contato">
+  <div class="marquee" aria-hidden="true">
+    <div class="track">
+      <img src="images/portifolio-1.jpg" alt="" /><img src="images/portifolio-2.jpg" alt="" /><img src="images/portifolio-3.jpg" alt="" />
+      <img src="images/portifolio-4.jpg" alt="" /><img src="images/portifolio-5.jpg" alt="" /><img src="images/portifolio-6.jpg" alt="" />
+      <img src="images/portifolio-1.jpg" alt="" /><img src="images/portifolio-2.jpg" alt="" /><img src="images/portifolio-3.jpg" alt="" />
+      <img src="images/portifolio-4.jpg" alt="" /><img src="images/portifolio-5.jpg" alt="" /><img src="images/portifolio-6.jpg" alt="" />
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="contato-grid">
+      <div>
+        <p class="eyebrow rv">Contato</p>
+        <h2 class="title rv d1">Fale com quem vai desenhar o seu espaço.</h2>
+        <p class="lead rv d2">Atendemos Campinas e região com projetos presenciais e à distância. Escolha o canal que preferir — respondemos pessoalmente.</p>
+      </div>
+      <div class="ccards">
+        <a class="ccard rv" href="https://wa.me/5519984125161" target="_blank" rel="noopener">
+          <span class="ci"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.32-1.94 1.36-.5.05-.96.24-3.25-.68-2.75-1.09-4.5-3.9-4.64-4.08-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.28.24-.27.53-.34.71-.34.18 0 .35 0 .51.01.16.01.39-.06.6.46.24.58.82 2 .89 2.14.07.14.12.31.02.49-.09.18-.14.29-.27.45-.14.16-.29.36-.41.48-.14.14-.28.29-.12.57.16.27.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.27.14.43.12.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.6-.14.24.09 1.55.73 1.81.86.27.14.45.2.51.32.07.11.07.63-.17 1.31z"/></svg></span>
+          <span><span class="lb">WhatsApp</span><span class="vl">(19) 98412-5161</span></span>
+        </a>
+        <a class="ccard rv d1" href="https://www.instagram.com/studiopilonigwski/" target="_blank" rel="noopener">
+          <span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
+          <span><span class="lb">Instagram</span><span class="vl">@studiopilonigwski</span></span>
+        </a>
+        <a class="ccard rv d2" href="https://maps.google.com/?q=Av.+Ana+Beatriz+Bierrembach,+327+-+Vila+Mimosa,+Campinas+-+SP,+13050-060" target="_blank" rel="noopener">
+          <span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+          <span><span class="lb">Estúdio</span><span class="vl" style="font-size:.98rem">Av. Ana Beatriz Bierrembach, 327 — Vila Mimosa, Campinas/SP</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer aria-label="Rodapé">
+  <div class="wrap foot">
+    <a href="#top" class="brand">Piloni Gwski<small>Arquitetura · Campinas</small></a>
+    <div class="fr">
+      <a href="https://www.instagram.com/studiopilonigwski/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://wa.me/5519984125161" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://form.respondi.app/5W15w97f" target="_blank" rel="noopener">Orçamento</a>
+    </div>
+    <div class="cr">
+      <span>© <span id="yr"></span> Studio Piloni Gwski · Camila Piloni &amp; Pamela Gwski</span>
+      <span>Arquitetura &amp; Interiores · Campinas — SP</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/5519984125161?text=Ol%C3%A1%2C%20vim%20pelo%20site%20do%20Studio%20Piloni%20Gwski." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.32-1.94 1.36-.5.05-.96.24-3.25-.68-2.75-1.09-4.5-3.9-4.64-4.08-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.28.24-.27.53-.34.71-.34.18 0 .35 0 .51.01.16.01.39-.06.6.46.24.58.82 2 .89 2.14.07.14.12.31.02.49-.09.18-.14.29-.27.45-.14.16-.29.36-.41.48-.14.14-.28.29-.12.57.16.27.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.27.14.43.12.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.6-.14.24.09 1.55.73 1.81.86.27.14.45.2.51.32.07.11.07.63-.17 1.31z"/></svg>
+</a>
+
+<script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- Lenis smooth scroll ---- */
+  var lenis = null;
+  if(!reduce && window.Lenis){
+    lenis = new Lenis({ duration:1.15, easing:function(t){return Math.min(1,1.001-Math.pow(2,-10*t));}, smoothWheel:true });
+    function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+  }
+  function scrollTo(target){
+    var el = document.querySelector(target);
+    if(!el) return;
+    if(lenis) lenis.scrollTo(el, { offset:-70 });
+    else el.scrollIntoView({behavior:reduce?'auto':'smooth'});
+  }
+
+  /* ---- Anchor links ---- */
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var href = a.getAttribute('href');
+      if(href.length>1){ e.preventDefault(); closeMenu(); scrollTo(href); }
+    });
+  });
+
+  /* ---- Header solid on scroll ---- */
+  var hdr = document.getElementById('hdr');
+  function onScroll(){ hdr.classList.toggle('solid', window.scrollY > 30); }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  /* ---- Mobile menu ---- */
+  var burger = document.getElementById('burger'), mmenu = document.getElementById('mmenu');
+  function closeMenu(){ burger.classList.remove('open'); mmenu.classList.remove('open'); burger.setAttribute('aria-expanded','false'); document.body.style.overflow=''; }
+  burger.addEventListener('click', function(){
+    var open = burger.classList.toggle('open'); mmenu.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', open); document.body.style.overflow = open?'hidden':'';
+  });
+
+  /* ---- Reveal on scroll ---- */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, { threshold:0.12, rootMargin:'0px 0px -8% 0px' });
+  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+
+  /* ---- Before / After comparators ---- */
+  document.querySelectorAll('[data-ba]').forEach(function(ba){
+    var before = ba.querySelector('.before');
+    var inner  = ba.querySelector('.before-inner');
+    var handle = ba.querySelector('.handle');
+    var range  = ba.querySelector('.range');
+    function set(v){
+      v = Math.max(0, Math.min(100, v));
+      before.style.width = v + '%';
+      handle.style.left = v + '%';
+      // keep the before image at full container width so it doesn't squish
+      inner.style.width = ba.clientWidth + 'px';
+      range.value = v;
+    }
+    range.addEventListener('input', function(){ set(parseFloat(range.value)); });
+    window.addEventListener('resize', function(){ set(parseFloat(range.value)); });
+    set(50);
+  });
+
+  /* ---- Portfólio: ver todos os projetos ---- */
+  (function(){
+    var grid = document.getElementById('portGrid');
+    var btn  = document.getElementById('portToggle');
+    if(!grid || !btn) return;
+    var label = btn.querySelector('.pt-label');
+    btn.addEventListener('click', function(){
+      var open = grid.classList.toggle('show-all');
+      btn.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open);
+      label.textContent = open ? 'Ver menos projetos' : 'Ver todos os projetos';
+      if(open){
+        grid.querySelectorAll('.pcard--more').forEach(function(c){ c.classList.add('in'); });
+      } else {
+        scrollTo('#portfolio');
+      }
+    });
+  })();
+
+  /* ---- Year ---- */
+  document.getElementById('yr').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
